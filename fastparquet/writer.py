@@ -815,26 +815,6 @@ def make_part_file(f, data, schema, compression=None, fmd=None,
                    stats=True):
     if len(data) == 0:
         return
-    with f as f:
-        f.write(MARKER)
-        rg = make_row_group(f, data, schema, compression=compression,
-                            stats=stats)
-        if fmd is None:
-            fmd = parquet_thrift.FileMetaData(num_rows=rg.num_rows,
-                                              schema=schema,
-                                              version=1,
-                                              created_by=created_by,
-                                              row_groups=[rg],
-                                              i32list=[1])
-            foot_size = write_thrift(f, fmd)
-            f.write(struct.pack(b"<I", foot_size))
-        else:
-            fmd = copy(fmd)
-            fmd.row_groups = [rg]
-            fmd.num_rows = rg.num_rows
-            foot_size = write_thrift(f, fmd)
-            f.write(struct.pack(b"<I", foot_size))
-        f.write(MARKER)
     return rg
 
 
