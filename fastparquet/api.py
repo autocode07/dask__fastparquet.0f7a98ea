@@ -1518,7 +1518,7 @@ def filter_not_in(values, vmin=None, vmax=None):
         return False
 
 
-def row_groups_map(rgs: list) -> dict:
+def row_groups_map(rgs: list) ->dict:
     """
     Returns row group lists sorted by parquet files.
 
@@ -1532,11 +1532,21 @@ def row_groups_map(rgs: list) -> dict:
     dict
         Per parquet file, list of row group stored in said file.
     """
-    files_rgs = defaultdict(lambda: [])
+    file_map = {}
     for rg in rgs:
-        file = rg.columns[0].file_path
-        files_rgs[file].append(rg)
-    return files_rgs
+        # Get the file path from the row group
+        if hasattr(rg, 'columns') and rg.columns and rg.columns[0].file_path:
+            file_path = rg.columns[0].file_path
+        else:
+            # Handle case where file_path might be None or missing
+            file_path = None
+        
+        # Add row group to the appropriate file list
+        if file_path not in file_map:
+            file_map[file_path] = []
+        file_map[file_path].append(rg)
+    
+    return file_map
 
 
 def partitions(row_group, only_values=False) -> str:
