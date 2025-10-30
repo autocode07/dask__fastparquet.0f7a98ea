@@ -22,7 +22,7 @@ from fastparquet.util import (default_open, default_remove, ParquetException, va
 PART_ID = re.compile(r'.*part.(?P<i>[\d]+).parquet$')
 
 
-class ParquetFile(object):
+class ParquetFile():
     """The metadata of a parquet file or collection
 
     Reads the metadata (row-groups and schema definition) and provides
