@@ -1007,6 +1007,32 @@ def write_simple(fn, data, fmd, row_group_offsets=None, compression=None,
 def write_multi(dn, data, fmd, row_group_offsets=None, compression=None,
                 file_scheme='hive', write_fmd=True, open_with=default_open,
                 mkdirs=None, partition_on=[], append=False, stats=True):
+    rg_list = fmd.row_groups
+    if isinstance(data, pd.DataFrame):
+        data = iter_dataframe(data, row_group_offsets)
+    if write_fmd:
+        write_common_metadata(join_path(dn, '_metadata'), fmd, open_with,
+                              no_row_groups=False)
+        write_common_metadata(join_path(dn, '_common_metadata'), fmd,
+                              open_with)
+    for i, row_group in enumerate(data):
+        part = 'part.%i.parquet' % (i + i_offset)
+        if partition_on:
+            rgs = partition_on_columns(row_group, partition_on, dn, part,
+                                       fmd,  compression, open_with, mkdirs,
+                                       with_field=file_scheme == 'hive',
+                                       stats=stats)
+            rg_list.extend(rgs)
+        else:
+            partname = join_path(dn, part)
+            with open_with(partname, 'wb') as f2:
+                rg = make_part_file(f2, row_group, fmd.schema,
+                                    compression=compression, fmd=fmd,
+                                    stats=stats)
+            for chunk in rg.columns:
+                chunk.file_path = part
+            rg_list.append(rg)
+        fmd.row_groups = rg_list
     """Write to separate parquet files.
     
     Write data following `file_scheme='hive'`, `'drill'` or `'flat'`.
@@ -1057,6 +1083,7 @@ def write_multi(dn, data, fmd, row_group_offsets=None, compression=None,
         If False, never do;
         If a list of str, do it only for those specified columns.
     """
+    fmd.num_rows = sum(rg.num_rows for rg in fmd.row_groups)
     if mkdirs is None:
         mkdirs = default_mkdirs
     if not append:
@@ -1065,33 +1092,6 @@ def write_multi(dn, data, fmd, row_group_offsets=None, compression=None,
         mkdirs(dn)
     else:
         i_offset = find_max_part(fmd.row_groups)
-    if isinstance(data, pd.DataFrame):
-        data = iter_dataframe(data, row_group_offsets)
-    rg_list = fmd.row_groups
-    for i, row_group in enumerate(data):
-        part = 'part.%i.parquet' % (i + i_offset)
-        if partition_on:
-            rgs = partition_on_columns(row_group, partition_on, dn, part,
-                                       fmd,  compression, open_with, mkdirs,
-                                       with_field=file_scheme == 'hive',
-                                       stats=stats)
-            rg_list.extend(rgs)
-        else:
-            partname = join_path(dn, part)
-            with open_with(partname, 'wb') as f2:
-                rg = make_part_file(f2, row_group, fmd.schema,
-                                    compression=compression, fmd=fmd,
-                                    stats=stats)
-            for chunk in rg.columns:
-                chunk.file_path = part
-            rg_list.append(rg)
-        fmd.row_groups = rg_list
-    fmd.num_rows = sum(rg.num_rows for rg in fmd.row_groups)
-    if write_fmd:
-        write_common_metadata(join_path(dn, '_metadata'), fmd, open_with,
-                              no_row_groups=False)
-        write_common_metadata(join_path(dn, '_common_metadata'), fmd,
-                              open_with)
 
 
 def iter_dataframe(data, row_group_offsets=None):
