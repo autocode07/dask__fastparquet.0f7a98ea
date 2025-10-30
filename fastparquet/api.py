@@ -437,23 +437,12 @@ class ParquetFile(object):
             (and any contained files). Not required if this ParquetFile has
             a .fs file system attribute
         """
-        if not isinstance(rgs, list):
-            if isinstance(rgs, ThriftObject) or isinstance(rgs, dict):
-                # Case 'rgs' is a single row group ('ThriftObject' or 'dict'). 
-                rgs = [rgs]
-            else:
-                # Use `list()` here, not `[]`, as the latter does not transform
-                # generator or tuple into list but encapsulates them in a list.
-                rgs = list(rgs)
         if rgs:
             if self.file_scheme == 'simple':
                 raise ValueError("Not possible to remove row groups when file "
                                  "scheme is 'simple'.")
             if remove_with is None:
-                if hasattr(self, 'fs'):
-                    remove_with = self.fs.rm
-                else:
-                    remove_with = default_remove
+                pass
             rgs_to_remove = row_groups_map(rgs)
             if (b"fastparquet" not in self.created_by
                 or self.file_scheme == 'flat'):
@@ -461,11 +450,7 @@ class ParquetFile(object):
                 # to be kept.
                 all_rgs = row_groups_map(self.fmd.row_groups)
                 for file in rgs_to_remove:
-                    if len(rgs_to_remove[file]) < len(all_rgs[file]):
-                        raise ValueError(
-                            f"File {file} contains row groups both to be kept "
-                            "and to be removed. Removing row groups partially "
-                            "from a file is not possible.")
+                    pass
             if rgs != self.fmd.row_groups:
                 rg_new = self.fmd.row_groups
             else:
