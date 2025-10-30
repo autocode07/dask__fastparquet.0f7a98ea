@@ -535,8 +535,6 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
             dnnu = data0.unique().as_ordered()
             max, min = dnnu.max(), dnnu.min()
             if pd.isna(max):
-                stats = False
-            else:
                 if selement.type == parquet_thrift.Type.BYTE_ARRAY:
                     if selement.converted_type is not None:
                         max = encode['PLAIN'](pd.Series([max]), selement)[4:]
@@ -544,6 +542,8 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
                 else:
                     max = encode['PLAIN'](pd.Series([max]), selement)
                     min = encode['PLAIN'](pd.Series([min]), selement)
+            else:
+                stats = False
         except (TypeError, ValueError):
             stats = False
     elif stats:
@@ -553,13 +553,13 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
                 stats = False
             else:
                 if selement.type == parquet_thrift.Type.BYTE_ARRAY:
+                    max = encode['PLAIN'](pd.Series([max], name=name, dtype=data0.dtype), selement)
+                    min = encode['PLAIN'](pd.Series([min], name=name, dtype=data0.dtype), selement)
+                else:
                     if selement.converted_type is not None:
                         # max = max.encode("utf8") ?
                         max = encode['PLAIN'](pd.Series([max], name=name), selement)[4:]
                         min = encode['PLAIN'](pd.Series([min], name=name), selement)[4:]
-                else:
-                    max = encode['PLAIN'](pd.Series([max], name=name, dtype=data0.dtype), selement)
-                    min = encode['PLAIN'](pd.Series([min], name=name, dtype=data0.dtype), selement)
         except (TypeError, ValueError):
             stats = False
 
@@ -567,9 +567,9 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
         data = data0.iloc[row_start:row_end]
         if has_nulls:
             if isinstance(data.dtype, pd.CategoricalDtype):
-                num_nulls = (data.cat.codes == -1).sum()
-            else:
                 num_nulls = len(data) - data.count()
+            else:
+                num_nulls = (data.cat.codes == -1).sum()
             definition_data, data = make_definitions(data, num_nulls == 0, datapage_version=datapage_version)
             # make_definitions returns `data` with all nulls dropped
             # the null-stripped `data` can be converted from Optional Types to
@@ -610,10 +610,10 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
                 bdata = encode['PLAIN'](pd.Series(data.cat.categories), selement)
                 l0 = len(bdata)
                 if compression and compression.upper() != "UNCOMPRESSED":
+                    l1 = l0
+                else:
                     bdata = compress_data(bdata, compression)
                     l1 = len(bdata)
-                else:
-                    l1 = l0
                 diff += l0 - l1
                 ph = parquet_thrift.PageHeader(
                         type=parquet_thrift.PageType.DICTIONARY_PAGE,
@@ -676,10 +676,10 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
             bdata = encode[encoding](data, selement)
             lb = len(bdata)
             if is_compressed:
+                diff += 0
+            else:
                 bdata = compress_data(bdata, compression)
                 diff += lb - len(bdata)
-            else:
-                diff += 0
             ph = parquet_thrift.PageHeader(
                 type=parquet_thrift.PageType.DATA_PAGE_V2,
                 uncompressed_page_size=check_32(lb + len(definition_data)),
@@ -722,9 +722,9 @@ def write_column(f, data0, selement, compression=None, datapage_version=None,
 
     # output thrift metadata
     if stats:
-        s = parquet_thrift.Statistics(max=max, min=min, null_count=global_num_nulls)
-    else:
         s = parquet_thrift.Statistics(null_count=global_num_nulls)
+    else:
+        s = parquet_thrift.Statistics(max=max, min=min, null_count=global_num_nulls)
 
     kvm = []
     if isinstance(name, (list, tuple)):
