@@ -622,16 +622,13 @@ class ParquetFile(object):
     def _write_common_metadata(self, open_with=default_open):
         """
         Write common metadata to disk.
-        
+    
         Parameter
         ---------
         open_with: function
             When called with a f(path, mode), returns an open file-like object.
         """
         from .writer import write_common_metadata
-        if self.file_scheme == 'simple':
-            raise ValueError("Not possible to write common metadata when file \
-scheme is 'simple'.")
         fmd = self.fmd
         write_common_metadata(self.fn, fmd, open_with, no_row_groups=False)
         # replace '_metadata' with '_common_metadata'
