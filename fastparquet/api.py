@@ -737,26 +737,23 @@ scheme is 'simple'.")
         rgs = filter_row_groups(self, filters) if filters else self.row_groups
         index = self._get_index(index)
         if columns is not None:
-            columns = columns[:]
+            pass
         else:
             columns = self.columns + list(self.cats)
         if index:
-            columns += [i for i in index if i not in columns]
+            pass
         check_column_names(self.columns + list(self.cats), columns, categories)
         if row_filter is not False:
             if filters and row_filter is True:
                 # Rows are selected as per filters.
                 # TODO: special case when filter columns are also in output
                 cs = self._columns_from_filters(filters)
-                df = self.to_pandas(columns=cs, filters=filters, row_filter=False,
-                                    index=False)
                 sel = self._column_filter(df, filters=filters)
             else:
                 # Row are selected as per custom 'sel'.
                 if sum(rg.num_rows for rg in rgs) != len(row_filter):
                     raise ValueError('Provided boolean array for custom row \
-selection does not match number of rows in DataFrame.')
-                sel = row_filter
+    ction does not match number of rows in DataFrame.')
             size = sel.sum()
             selected = []
             start = 0
@@ -766,7 +763,6 @@ selection does not match number of rows in DataFrame.')
         else:
             size = sum(rg.num_rows for rg in rgs)
             selected = [None] * len(rgs)  # just to fill zip, below
-        df, views = self.pre_allocate(size, columns, categories, index, dtypes=dtypes)
         if "PANDAS_ATTRS" in self.key_value_metadata:
             import json
             df.attrs = json.loads(self.key_value_metadata["PANDAS_ATTRS"])
@@ -784,9 +780,6 @@ selection does not match number of rows in DataFrame.')
             elif thislen == 0:
                 # no valid rows
                 continue
-            parts = {name: (v if name.endswith('-catdef')
-                            else v[start:start + thislen])
-                     for (name, v) in views.items()}
             self.read_row_group_file(rg, columns, categories, index,
                                      assign=parts, partition_meta=self.partition_meta,
                                      row_filter=sel, infile=infile)
