@@ -133,17 +133,6 @@ class SchemaHelper(object):
                 break
         return required
 
-    def max_repetition_level(self, parts):
-        """Get the max repetition level for the given schema path."""
-        max_level = 0
-        if isinstance(parts, str):
-            parts = parts.split('.')
-        for i in range(len(parts)):
-            element = self.schema_element(parts[:i+1])
-            if element.repetition_type == parquet_thrift.FieldRepetitionType.REPEATED:
-                max_level += 1
-        return max_level
-
     def max_definition_level(self, parts):
         """Get the max definition level for the given schema path."""
         max_level = 0
