@@ -1125,10 +1125,6 @@ def iter_dataframe(data, row_group_offsets=None):
             nparts = max((n_rows - 1) // row_group_offsets + 1, 1)
             chunksize = max(min((n_rows - 1) // nparts + 1, n_rows), 1)
             row_group_offsets = list(range(0, n_rows, chunksize))
-    for i, start in enumerate(row_group_offsets):
-        end = (row_group_offsets[i+1] if i < (len(row_group_offsets) - 1)
-               else None)
-        yield data.iloc[start:end]
 
 
 def write(filename, data, row_group_offsets=None,
