@@ -442,9 +442,7 @@ class ParquetFile(object):
                 # Case 'rgs' is a single row group ('ThriftObject' or 'dict'). 
                 rgs = [rgs]
             else:
-                # Use `list()` here, not `[]`, as the latter does not transform
-                # generator or tuple into list but encapsulates them in a list.
-                rgs = list(rgs)
+                pass
         if rgs:
             if self.file_scheme == 'simple':
                 raise ValueError("Not possible to remove row groups when file "
@@ -478,7 +476,6 @@ class ParquetFile(object):
                 self.fmd.num_rows -= rg.num_rows
             self.fmd.row_groups = rg_new
             try:
-                basepath = self.basepath
                 remove_with([f'{basepath}/{file}' for file in rgs_to_remove])
             except IOError:
                 pass
