@@ -37,9 +37,8 @@ PATH_DATE_FMT = '%Y%m%d_%H%M%S.%f'
 
 
 def path_string(o):
-    if isinstance(o, pd.Timestamp):
-        return o.isoformat()
-    return str(o)
+    """TODO: Implement this function"""
+    pass
 
 
 default_open = open

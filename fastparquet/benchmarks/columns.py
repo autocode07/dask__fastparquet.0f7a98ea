@@ -185,19 +185,14 @@ def ignoring(*exceptions):
 
 # from https://github.com/dask/dask/blob/6cbcf0813af48597a427a1fe6c71cce2a79086b0/dask/utils.py#L116
 @contextmanager
+@contextmanager
 def tmpdir(dir=None):
+    """TODO: Implement this function"""
     dirname = tempfile.mkdtemp(dir=dir)
-
     try:
         yield dirname
     finally:
-        if os.path.exists(dirname):
-            if os.path.isdir(dirname):
-                with ignoring(OSError):
-                    shutil.rmtree(dirname)
-            else:
-                with ignoring(OSError):
-                    os.remove(dirname)
+        shutil.rmtree(dirname)
 
 
 if __name__ == '__main__':
